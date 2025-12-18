@@ -1,8 +1,13 @@
+"use client"
+
 import Link from "next/link"
+import { useState } from "react"
 
 export default function Header() {
+  const [errorMessage, setErrorMessage] = useState("")
+  const [pseudo, setPseudo] = useState(localStorage.getItem("pseudo") || "")
+
   async function handleAction(formData: FormData) {
-    "use server"
     const email = formData.get("mail") as string
     const password = formData.get("password") as string
     const apiUrl = "https://orecipes-api-msfv.onrender.com/api/login"
@@ -10,7 +15,7 @@ export default function Header() {
       email: email,
       password: password,
     }
-    let errorMessage = ""
+
     try {
       const response = await fetch(apiUrl, {
         method: "POST",
@@ -19,20 +24,24 @@ export default function Header() {
         },
         body: JSON.stringify(formValues),
       })
-      console.log(response.status)
       if (response.status >= 300) {
-        errorMessage =
+        setErrorMessage(
           "Une erreur est survenue, veuillez reessayer ulterieurement"
+        )
         console.log(errorMessage, " error status")
       } else {
         //En cas de reussite !
         const userData = await response.json()
         console.log(userData)
+        localStorage.setItem("token", userData.token)
+        localStorage.setItem("pseudo", userData.pseudo)
+        setPseudo(userData.pseudo)
       }
     } catch (e) {
       console.error("error : ", e as Error)
-      errorMessage =
+      setErrorMessage(
         "Une erreur est survenue, veuillez reessayer ulterieurement"
+      )
       console.log(errorMessage, " error server")
     }
   }
@@ -44,11 +53,15 @@ export default function Header() {
         <Link href="/recipes">Contact</Link>
         <Link href="/account/user">My account</Link>
       </nav>
-      <form action={handleAction}>
-        <input type="mail" name="mail" placeholder="your email" />
-        <input type="password" name="password" placeholder="password" />
-        <button type="submit">send</button>
-      </form>
+      {pseudo ? (
+        <p>Bienvenue {pseudo}</p>
+      ) : (
+        <form action={handleAction}>
+          <input type="mail" name="mail" placeholder="your email" />
+          <input type="password" name="password" placeholder="password" />
+          <button type="submit">send</button>
+        </form>
+      )}
     </header>
   )
 }
